@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ chatId: string }> },
 ) {
   const me = await getSessionUser();
@@ -12,6 +12,12 @@ export async function GET(
   const id = Number(chatId);
   const member = db.prepare("SELECT 1 FROM chat_members WHERE chat_id = ? AND user_id = ?").get(id, me.id);
   if (!member) return NextResponse.json({ error: "Доступ запрещен" }, { status: 403 });
+  const blocked = db.prepare(`
+    SELECT 1 FROM chat_members other
+    JOIN user_blocks b ON (b.blocker_id = ? AND b.blocked_id = other.user_id) OR (b.blocker_id = other.user_id AND b.blocked_id = ?)
+    WHERE other.chat_id = ? AND other.user_id != ?
+  `).get(me.id, me.id, id, me.id);
+  if (blocked) return NextResponse.json({ error: "Чат недоступен" }, { status: 403 });
   const messages = db.prepare(`
     SELECT m.id, m.text, m.sender_id, m.created_at,
       u.name AS sender_name, u.username AS sender_username
@@ -33,6 +39,12 @@ export async function POST(
   const id = Number(chatId);
   const member = db.prepare("SELECT 1 FROM chat_members WHERE chat_id = ? AND user_id = ?").get(id, me.id);
   if (!member) return NextResponse.json({ error: "Доступ запрещен" }, { status: 403 });
+  const blocked = db.prepare(`
+    SELECT 1 FROM chat_members other
+    JOIN user_blocks b ON (b.blocker_id = ? AND b.blocked_id = other.user_id) OR (b.blocker_id = other.user_id AND b.blocked_id = ?)
+    WHERE other.chat_id = ? AND other.user_id != ?
+  `).get(me.id, me.id, id, me.id);
+  if (blocked) return NextResponse.json({ error: "Чат недоступен" }, { status: 403 });
   const body = await request.json();
   const text = String(body.text ?? "").trim();
   if (!text || text.length > 4000) return NextResponse.json({ error: "Пустое или слишком длинное сообщение" }, { status: 400 });

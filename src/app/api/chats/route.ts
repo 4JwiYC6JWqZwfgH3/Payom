@@ -19,8 +19,13 @@ export async function GET() {
     JOIN chat_members other_cm ON other_cm.chat_id = c.id AND other_cm.user_id != ?
     JOIN users u ON u.id = other_cm.user_id
     WHERE cm.user_id = ?
+      AND NOT EXISTS (
+        SELECT 1 FROM user_blocks b
+        WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+           OR (b.blocker_id = u.id AND b.blocked_id = ?)
+      )
     ORDER BY updated_at DESC, c.id DESC
-  `).all(me.id, me.id) as Array<{ id: number; user_id: number; name: string; username: string; avatar: string | null; status: string; preview: string | null; updated_at: string | null }>;
+  `).all(me.id, me.id, me.id, me.id) as Array<{ id: number; user_id: number; name: string; username: string; avatar: string | null; status: string; preview: string | null; updated_at: string | null }>;
   return NextResponse.json({ chats });
 }
 
@@ -32,6 +37,11 @@ export async function POST(request: NextRequest) {
   if (!otherId || otherId === me.id) return NextResponse.json({ error: "Выберите другого пользователя" }, { status: 400 });
   const other = db.prepare("SELECT id FROM users WHERE id = ?").get(otherId);
   if (!other) return NextResponse.json({ error: "Пользователь не найден" }, { status: 404 });
+  const blocked = db.prepare(`
+    SELECT 1 FROM user_blocks
+    WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)
+  `).get(me.id, otherId, otherId, me.id);
+  if (blocked) return NextResponse.json({ error: "Нельзя начать чат: один из пользователей заблокировал другого" }, { status: 403 });
 
   const existing = db.prepare(`
     SELECT c.id

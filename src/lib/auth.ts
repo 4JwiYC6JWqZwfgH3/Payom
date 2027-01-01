@@ -8,6 +8,7 @@ export type PublicUser = {
   username: string;
   avatar: string | null;
   status: string;
+  bio: string;
 };
 
 export function hashPassword(password: string) {
@@ -30,7 +31,7 @@ export async function getSessionUser(): Promise<PublicUser | null> {
   if (!token) return null;
 
   const row = db.prepare(`
-    SELECT u.id, u.name, u.username, u.avatar, u.status
+    SELECT u.id, u.name, u.username, u.avatar, u.status, u.bio
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.token = ? AND s.expires_at > datetime('now')

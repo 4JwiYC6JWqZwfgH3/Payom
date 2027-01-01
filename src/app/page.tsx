@@ -1,9 +1,12 @@
-/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { BrandMark } from "@/components/Brand";
 
-type User = { id: number; name: string; username: string; avatar: string | null; status: string };
+type User = { id: number; name: string; username: string; avatar: string | null; status: string; bio: string };
 type Chat = { id: number; user_id: number; name: string; username: string; avatar: string | null; status: string; preview: string | null; updated_at: string | null };
 type Message = { id: number; text: string; sender_id: number; created_at: string; sender_name: string; sender_username: string };
 
@@ -51,6 +54,8 @@ export default function Home() {
   const [profileName, setProfileName] = useState("");
   const [profileUsername, setProfileUsername] = useState("");
   const [profileStatus, setProfileStatus] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const knownMessageIds = useRef<Set<number>>(new Set());
@@ -127,6 +132,8 @@ export default function Home() {
     setProfileName(user.name);
     setProfileUsername(user.username);
     setProfileStatus(user.status);
+    setProfileBio(user.bio ?? "");
+    setProfileAvatar(user.avatar);
   }, [user]);
 
   useEffect(() => {
@@ -213,7 +220,7 @@ export default function Home() {
     const response = await fetch("/api/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: profileName, username: profileUsername, status: profileStatus }),
+      body: JSON.stringify({ name: profileName, username: profileUsername, status: profileStatus, bio: profileBio, avatar: profileAvatar }),
     });
     const data = await response.json();
     if (response.ok) {
@@ -224,7 +231,7 @@ export default function Home() {
 
   async function copyProfileLink() {
     if (!user) return;
-    await navigator.clipboard.writeText(`${window.location.origin}/?to=${encodeURIComponent(user.username)}`);
+    await navigator.clipboard.writeText(`${window.location.origin}/profile/${encodeURIComponent(user.username)}`);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   }
@@ -238,14 +245,14 @@ export default function Home() {
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? chats[0];
 
   if (loading) {
-    return <main className="loading-screen"><div className="brand-mark">P</div></main>;
+    return <main className="loading-screen"><BrandMark /></main>;
   }
 
   if (!user) {
     return (
       <main className="auth-screen">
         <form className="auth-card" onSubmit={submitAuth}>
-          <div className="brand auth-brand"><div className="brand-mark">P</div><span>Payom</span></div>
+          <div className="brand auth-brand"><BrandMark /><span>Payom</span></div>
           <h1>{authMode === "login" ? "С возвращением" : "Создайте аккаунт"}</h1>
           <p>{authMode === "login" ? "Войдите, чтобы открыть сообщения" : "Придумайте ник и начните общаться"}</p>
           {authMode === "register" && (
@@ -267,10 +274,15 @@ export default function Home() {
     <main className="app-shell">
       <aside className="sidebar">
         <header className="sidebar-header">
-          <div className="brand"><div className="brand-mark">P</div><span>Payom</span></div>
+          <div className="brand"><BrandMark /><span>Payom</span></div>
           <button className="icon-button" onClick={() => setNewChatOpen(true)} aria-label="Новый чат"><Icon name="edit" /></button>
         </header>
         <label className="search-box"><Icon name="search" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск" /></label>
+        <nav className="sidebar-nav" aria-label="Разделы Payom">
+          <Link className="sidebar-nav-active" href="/">Сообщения</Link>
+          <Link href="/feed">Публикации</Link>
+          <Link href="/channels">Каналы</Link>
+        </nav>
         <div className="chat-list">
           {chats.filter((chat) => `${chat.name} ${chat.username}`.toLowerCase().includes(query.toLowerCase())).map((chat) => (
             <button key={chat.id} className={`chat-row ${chat.id === activeChatId ? "active" : ""}`} onClick={() => setActiveChatId(chat.id)}>
@@ -284,7 +296,7 @@ export default function Home() {
           {!chats.length && <div className="empty-chats">Нажмите на карандаш и найдите друга по @нику</div>}
         </div>
         <footer className="profile">
-          <button className="avatar profile-avatar" onClick={() => setSettingsOpen(true)}>{initials(user.name)}</button>
+          <button className="avatar profile-avatar" onClick={() => setSettingsOpen(true)}>{user.avatar ? <Image src={user.avatar} alt="" fill sizes="48px" /> : initials(user.name)}</button>
           <div><strong>{user.name}</strong><span>@{user.username}</span></div>
           <button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Настройки"><Icon name="settings" /></button>
         </footer>
@@ -299,7 +311,7 @@ export default function Home() {
               <div className="conversation-actions">
                 <button className="icon-button" aria-label="Позвонить"><Icon name="phone" /></button>
                 <button className="icon-button" aria-label="Видеозвонок"><Icon name="video" /></button>
-                <button className="icon-button" onClick={copyProfileLink} aria-label="Скопировать ссылку"><Icon name={copied ? "copy" : "link"} /></button>
+                <button className="icon-button" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/profile/${encodeURIComponent(activeChat.username)}`)} aria-label="Скопировать профиль собеседника"><Icon name="link" /></button>
               </div>
             </header>
             <div className="messages">
@@ -320,7 +332,7 @@ export default function Home() {
             </form>
           </>
         ) : (
-          <div className="empty-conversation"><div className="brand-mark">P</div><h2>Выберите чат</h2><p>Найдите друга по @нику или поделитесь своей ссылкой</p></div>
+          <div className="empty-conversation"><BrandMark /><h2>Выберите чат</h2><p>Найдите друга по @нику или поделитесь своей ссылкой</p></div>
         )}
       </section>
 
@@ -348,6 +360,8 @@ export default function Home() {
             <label className="field"><span>Имя</span><input value={profileName} onChange={(event) => setProfileName(event.target.value)} /></label>
             <label className="field"><span>Имя пользователя</span><div className="username-input"><b>@</b><input value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} /></div></label>
             <label className="field"><span>Статус</span><input value={profileStatus} onChange={(event) => setProfileStatus(event.target.value)} /></label>
+            <label className="field"><span>О себе</span><textarea value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={500} /></label>
+            <label className="field"><span>Фото профиля</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={async (event) => { const selected = event.target.files?.[0]; if (!selected) return; const form = new FormData(); form.set("file", selected); const response = await fetch("/api/uploads", { method: "POST", body: form }); const data = await response.json(); if (response.ok) setProfileAvatar(data.url); else setAuthError(data.error ?? "Не удалось загрузить фото"); }} /></label>
             <button type="button" className="secondary-button" onClick={enableNotifications}>{notificationsEnabled ? "Уведомления включены" : "Включить уведомления"}</button>
             <button type="button" className="secondary-button" onClick={copyProfileLink}><Icon name={copied ? "copy" : "link"} size={18} />{copied ? "Ссылка скопирована" : "Скопировать публичную ссылку"}</button>
             <button type="submit" className="primary-button">Сохранить</button>

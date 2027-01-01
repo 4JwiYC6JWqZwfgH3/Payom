@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   const result = db.prepare("INSERT INTO users (name, username, password_hash) VALUES (?, ?, ?)").run(name, username, hashPassword(password));
   const userId = Number(result.lastInsertRowid);
   const token = await createSession(userId);
-  const response = NextResponse.json({ user: { id: userId, name, username, status: "В сети", avatar: null } });
+  const response = NextResponse.json({ user: { id: userId, name, username, status: "В сети", avatar: null, bio: "" } });
   response.cookies.set("payom_session", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30 });
   return response;
 }

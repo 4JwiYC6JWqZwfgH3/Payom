@@ -11,7 +11,12 @@ export async function GET(request: NextRequest) {
     SELECT id, name, username, avatar, status
     FROM users
     WHERE id != ? AND (lower(username) LIKE ? OR lower(name) LIKE ?)
+      AND NOT EXISTS (
+        SELECT 1 FROM user_blocks b
+        WHERE (b.blocker_id = ? AND b.blocked_id = users.id)
+           OR (b.blocker_id = users.id AND b.blocked_id = ?)
+      )
     ORDER BY username LIMIT 20
-  `).all(me.id, `%${query}%`, `%${query}%`);
+  `).all(me.id, `%${query}%`, `%${query}%`, me.id, me.id);
   return NextResponse.json({ users });
 }

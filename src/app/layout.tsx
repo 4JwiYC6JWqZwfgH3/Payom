@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Payom — Мессенджер",
   description: "Современный веб-мессенджер",
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/payom-logo.jpg", apple: "/payom-logo.jpg" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
