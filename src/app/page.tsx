@@ -1,48 +1,13 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
-type Chat = {
-  id: string;
-  name: string;
-  username: string;
-  initials: string;
-  preview: string;
-  time: string;
-  unread?: number;
-  online?: boolean;
-  color: string;
-};
+type User = { id: number; name: string; username: string; avatar: string | null; status: string };
+type Chat = { id: number; user_id: number; name: string; username: string; avatar: string | null; status: string; preview: string | null; updated_at: string | null };
+type Message = { id: number; text: string; sender_id: number; created_at: string; sender_name: string; sender_username: string };
 
-type Message = {
-  id: string;
-  text: string;
-  mine: boolean;
-  time: string;
-};
-
-type Profile = {
-  name: string;
-  username: string;
-  status: string;
-  color: string;
-};
-
-const seedChats: Chat[] = [
-  { id: "alina", name: "Алина Морозова", username: "alina", initials: "АМ", preview: "Отлично, созвонимся завтра!", time: "12:42", unread: 2, online: true, color: "#f1a7b8" },
-  { id: "team", name: "Команда проекта", username: "team", initials: "КП", preview: "Максим: Добавил макеты", time: "11:18", unread: 5, color: "#9cc8ff" },
-  { id: "dmitry", name: "Дмитрий К.", username: "dmitry", initials: "ДК", preview: "Прислал файл", time: "Вчера", color: "#b6d49d" },
-];
-
-const seedMessages: Record<string, Message[]> = {
-  alina: [
-    { id: "1", text: "Привет! Как продвигается наш новый макет?", mine: false, time: "12:34" },
-    { id: "2", text: "Привет! Почти готово. Осталось проверить адаптивность.", mine: true, time: "12:36" },
-    { id: "3", text: "Отлично, созвонимся завтра!", mine: false, time: "12:42" },
-  ],
-};
-
-function Icon({ name, size = 20 }: { name: "search" | "edit" | "phone" | "video" | "dots" | "clip" | "smile" | "send" | "link" | "settings" | "close" | "copy" | "plus"; size?: number }) {
+function Icon({ name, size = 20 }: { name: "search" | "edit" | "phone" | "video" | "dots" | "clip" | "smile" | "send" | "link" | "settings" | "close" | "logout" | "copy"; size?: number }) {
   const paths = {
     search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
     edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></>,
@@ -53,306 +18,310 @@ function Icon({ name, size = 20 }: { name: "search" | "edit" | "phone" | "video"
     smile: <><circle cx="12" cy="12" r="9" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" /></>,
     send: <><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>,
     link: <><path d="M10 13a5 5 0 0 0 7.54.54l2-2a5 5 0 0 0-7.07-7.07l-1.15 1.15" /><path d="M14 11a5 5 0 0 0-7.54-.54l-2 2a5 5 0 0 0 7.07 7.07l1.15-1.15" /></>,
-    settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 9.4 15a1.7 1.7 0 0 0-1.56-1.03H7v-2h.84A1.7 1.7 0 0 0 9.4 10.94a1.7 1.7 0 0 0-.34-1.88L9 9l1.42-1.42.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 13.39 6.4V6h2v.4A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06L19.8 9l-.06.06A1.7 1.7 0 0 0 19.4 10.94a1.7 1.7 0 0 0 1.56 1.03H21v2h-.04A1.7 1.7 0 0 0 19.4 15Z" /></>,
+    settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34A1.7 1.7 0 0 0 15.41 20H14v-2h1.41A1.7 1.7 0 0 0 16.44 16.5a1.7 1.7 0 0 0-.34-1.88L16.04 14l1.42-1.42.06.06A1.7 1.7 0 0 0 19.4 12.3a1.7 1.7 0 0 0 1.56-1.03H22v-2h-1.04A1.7 1.7 0 0 0 19.4 8.24a1.7 1.7 0 0 0-.34-1.88L19 6.3l-1.42-1.42-.06.06A1.7 1.7 0 0 0 15.64 5a1.7 1.7 0 0 0-1.03-1.56V2h-2v1.44A1.7 1.7 0 0 0 11.58 5a1.7 1.7 0 0 0-1.88-.34L9.64 4.6 8.22 6l.06.06A1.7 1.7 0 0 0 8.62 7.94 1.7 1.7 0 0 0 7.06 9H6v2h1.06A1.7 1.7 0 0 0 8.62 12a1.7 1.7 0 0 0-.34 1.88L8.22 14l1.42 1.42.06-.06A1.7 1.7 0 0 0 11.58 15a1.7 1.7 0 0 0 1.03 1.56V18H14v2h-1.41A1.7 1.7 0 0 0 11.56 21.56 1.7 1.7 0 0 0 10.5 23h3a1.7 1.7 0 0 0 1.06-1.44A1.7 1.7 0 0 0 16.5 20H19.4Z" /></>,
     close: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
+    logout: <><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /></>,
     copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
-    plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
   };
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
 
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {paths[name]}
-    </svg>
-  );
+function initials(name: string) {
+  return name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
 }
 
 export default function Home() {
-  const [profile, setProfile] = useState<Profile>({ name: "Ярослав", username: "yaroslav", status: "В сети", color: "#7e83df" });
-  const [profileReady, setProfileReady] = useState(false);
-  const [activeId, setActiveId] = useState("alina");
-  const [chats, setChats] = useState<Chat[]>(seedChats);
-  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeChatId, setActiveChatId] = useState<number | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
-  const [messagesByChat, setMessagesByChat] = useState<Record<string, Message[]>>(seedMessages);
+  const [query, setQuery] = useState("");
+  const [searchUsers, setSearchUsers] = useState<User[]>([]);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [newUsername, setNewUsername] = useState("");
-  const [newName, setNewName] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [profileUsername, setProfileUsername] = useState("");
+  const [profileStatus, setProfileStatus] = useState("");
   const [copied, setCopied] = useState(false);
-  const channelRef = useRef<BroadcastChannel | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  async function loadSession() {
+    const response = await fetch("/api/auth/session");
+    const data = await response.json();
+    setUser(data.user);
+    setLoading(false);
+  }
+
+  async function loadChats() {
+    const response = await fetch("/api/chats");
+    if (!response.ok) return;
+    const data = await response.json();
+    setChats(data.chats);
+  }
+
+  async function loadMessages(chatId: number) {
+    const response = await fetch(`/api/chats/${chatId}/messages`);
+    if (!response.ok) return;
+    const data = await response.json();
+    setMessages(data.messages);
+  }
 
   useEffect(() => {
-    try {
-      const savedProfile = localStorage.getItem("payom-profile");
-      const savedChats = localStorage.getItem("payom-chats");
-      const savedMessages = localStorage.getItem("payom-messages");
-      if (savedProfile) setProfile(JSON.parse(savedProfile));
-      else setProfileOpen(true);
-      if (savedChats) setChats(JSON.parse(savedChats));
-      if (savedMessages) setMessagesByChat(JSON.parse(savedMessages));
-    } finally {
-      setProfileReady(true);
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    const requestedUsername = params.get("to")?.replace(/^@/, "");
-    if (requestedUsername) {
-      queueMicrotask(() => {
-        setNewUsername(requestedUsername);
-        setNewChatOpen(true);
-      });
-    }
-
-    channelRef.current = new BroadcastChannel("payom-demo");
-    channelRef.current.onmessage = (event) => {
-      if (event.data?.type === "message") {
-        const incoming = event.data as { chatId: string; message: Message };
-        setMessagesByChat((current) => {
-          const next = { ...current, [incoming.chatId]: [...(current[incoming.chatId] ?? []), incoming.message] };
-          localStorage.setItem("payom-messages", JSON.stringify(next));
-          return next;
-        });
-      }
-    };
-
-    const syncFromStorage = (event: StorageEvent) => {
-      if (event.key === "payom-messages" && event.newValue) setMessagesByChat(JSON.parse(event.newValue));
-      if (event.key === "payom-chats" && event.newValue) setChats(JSON.parse(event.newValue));
-      if (event.key === "payom-profile" && event.newValue) setProfile(JSON.parse(event.newValue));
-    };
-    window.addEventListener("storage", syncFromStorage);
-    return () => {
-      window.removeEventListener("storage", syncFromStorage);
-      channelRef.current?.close();
-    };
+    loadSession();
   }, []);
 
   useEffect(() => {
-    if (profileReady) localStorage.setItem("payom-profile", JSON.stringify(profile));
-  }, [profile, profileReady]);
+    if (!user) return;
+    loadChats();
+    const interval = window.setInterval(loadChats, 3000);
+    return () => window.clearInterval(interval);
+  }, [user]);
 
   useEffect(() => {
-    if (profileReady) localStorage.setItem("payom-chats", JSON.stringify(chats));
-  }, [chats, profileReady]);
+    if (!activeChatId) return;
+    loadMessages(activeChatId);
+    const interval = window.setInterval(() => loadMessages(activeChatId), 1500);
+    return () => window.clearInterval(interval);
+  }, [activeChatId]);
 
   useEffect(() => {
-    if (profileReady) localStorage.setItem("payom-messages", JSON.stringify(messagesByChat));
-  }, [messagesByChat, profileReady]);
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [messages]);
 
-  const activeChat = chats.find((chat) => chat.id === activeId) ?? chats[0];
-  const messages = messagesByChat[activeChat.id] ?? [];
-  const filteredChats = useMemo(
-    () => chats.filter((chat) => `${chat.name} ${chat.username}`.toLowerCase().includes(query.toLowerCase())),
-    [query, chats],
-  );
+  useEffect(() => {
+    if (!user) return;
+    setProfileName(user.name);
+    setProfileUsername(user.username);
+    setProfileStatus(user.status);
+  }, [user]);
 
-  function sendMessage(event: FormEvent) {
+  useEffect(() => {
+    if (!newChatOpen || !query.trim()) {
+      setSearchUsers([]);
+      return;
+    }
+    const timeout = window.setTimeout(async () => {
+      const response = await fetch(`/api/users?q=${encodeURIComponent(query)}`);
+      if (response.ok) setSearchUsers((await response.json()).users);
+    }, 180);
+    return () => window.clearTimeout(timeout);
+  }, [query, newChatOpen]);
+
+  useEffect(() => {
+    if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("to")?.replace(/^@/, "");
+    if (requested) {
+      setNewChatOpen(true);
+      setQuery(requested);
+    }
+  }, [user]);
+
+  async function submitAuth(event: FormEvent) {
     event.preventDefault();
+    setAuthError("");
+    const endpoint = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(authMode === "login"
+        ? { username, password }
+        : { name, username, password }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      setAuthError(data.error ?? "Не удалось войти");
+      return;
+    }
+    setUser(data.user);
+  }
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    setChats([]);
+    setActiveChatId(null);
+  }
+
+  async function sendMessage(event: FormEvent) {
+    event.preventDefault();
+    if (!activeChatId) return;
     const text = draft.trim();
     if (!text) return;
-    const now = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-    const message: Message = { id: `${Date.now()}-${Math.random()}`, text, mine: true, time: now };
-    setMessagesByChat((current) => ({
-      ...current,
-      [activeChat.id]: [...(current[activeChat.id] ?? []), message],
-    }));
-    setChats((current) => current.map((chat) => chat.id === activeChat.id ? { ...chat, preview: text, time: now } : chat));
-    channelRef.current?.postMessage({
-      type: "message",
-      chatId: activeChat.id,
-      message: { ...message, mine: false },
+    const response = await fetch(`/api/chats/${activeChatId}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
     });
-    setDraft("");
-  }
-
-  function createChat(event: FormEvent) {
-    event.preventDefault();
-    const username = newUsername.trim().replace(/^@/, "").replace(/[^a-zA-Z0-9_.]/g, "").toLowerCase();
-    if (!username) return;
-    const name = newName.trim() || `@${username}`;
-    const existing = chats.find((chat) => chat.username === username);
-    if (existing) {
-      setActiveId(existing.id);
-    } else {
-      const id = `chat-${username}-${Date.now()}`;
-      const chat: Chat = {
-        id,
-        name,
-        username,
-        initials: name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase(),
-        preview: "Начните диалог",
-        time: "Сейчас",
-        online: true,
-        color: "#8da5df",
-      };
-      setChats((current) => [chat, ...current]);
-      setActiveId(id);
+    if (response.ok) {
+      setDraft("");
+      await loadMessages(activeChatId);
+      await loadChats();
     }
-    setNewUsername("");
-    setNewName("");
-    setNewChatOpen(false);
   }
 
-  function saveProfile(event: FormEvent) {
+  async function openChat(target: User) {
+    const response = await fetch("/api/chats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: target.id }),
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    setActiveChatId(data.chatId);
+    setNewChatOpen(false);
+    setQuery("");
+    await loadChats();
+  }
+
+  async function saveProfile(event: FormEvent) {
     event.preventDefault();
-    const username = profile.username.trim().replace(/^@/, "").replace(/[^a-zA-Z0-9_.]/g, "").toLowerCase();
-    if (!profile.name.trim() || !username) return;
-    setProfile((current) => ({ ...current, name: profile.name.trim(), username }));
-    setProfileOpen(false);
+    const response = await fetch("/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: profileName, username: profileUsername, status: profileStatus }),
+    });
+    const data = await response.json();
+    if (response.ok) {
+      setUser(data.user);
+      setSettingsOpen(false);
+    }
   }
 
   async function copyProfileLink() {
-    const url = `${window.location.origin}/?to=${encodeURIComponent(profile.username)}`;
-    await navigator.clipboard.writeText(url);
+    if (!user) return;
+    await navigator.clipboard.writeText(`${window.location.origin}/?to=${encodeURIComponent(user.username)}`);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
+  }
+
+  const activeChat = chats.find((chat) => chat.id === activeChatId) ?? chats[0];
+
+  if (loading) {
+    return <main className="loading-screen"><div className="brand-mark">P</div></main>;
+  }
+
+  if (!user) {
+    return (
+      <main className="auth-screen">
+        <form className="auth-card" onSubmit={submitAuth}>
+          <div className="brand auth-brand"><div className="brand-mark">P</div><span>Payom</span></div>
+          <h1>{authMode === "login" ? "С возвращением" : "Создайте аккаунт"}</h1>
+          <p>{authMode === "login" ? "Войдите, чтобы открыть сообщения" : "Придумайте ник и начните общаться"}</p>
+          {authMode === "register" && (
+            <label className="field"><span>Имя</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Ваше имя" /></label>
+          )}
+          <label className="field"><span>Имя пользователя</span><div className="username-input"><b>@</b><input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="nickname" /></div></label>
+          <label className="field"><span>Пароль</span><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Не менее 6 символов" /></label>
+          {authError && <div className="form-error">{authError}</div>}
+          <button type="submit" className="primary-button">{authMode === "login" ? "Войти" : "Создать аккаунт"}</button>
+          <button type="button" className="auth-switch" onClick={() => { setAuthError(""); setAuthMode(authMode === "login" ? "register" : "login"); }}>
+            {authMode === "login" ? "Нет аккаунта? Зарегистрироваться" : "Уже есть аккаунт? Войти"}
+          </button>
+        </form>
+      </main>
+    );
   }
 
   return (
     <main className="app-shell">
       <aside className="sidebar">
         <header className="sidebar-header">
-          <div className="brand">
-            <div className="brand-mark">P</div>
-            <span>Payom</span>
-          </div>
+          <div className="brand"><div className="brand-mark">P</div><span>Payom</span></div>
           <button className="icon-button" onClick={() => setNewChatOpen(true)} aria-label="Новый чат"><Icon name="edit" /></button>
         </header>
-
-        <label className="search-box">
-          <Icon name="search" size={18} />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск" />
-        </label>
-
-        <div className="chat-list" aria-label="Список чатов">
-          {filteredChats.map((chat) => (
-            <button key={chat.id} className={`chat-row ${chat.id === activeId ? "active" : ""}`} onClick={() => setActiveId(chat.id)}>
-              <div className="avatar" style={{ background: chat.color }}>
-                {chat.initials}
-                {chat.online && <span className="online-dot" />}
-              </div>
+        <label className="search-box"><Icon name="search" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск" /></label>
+        <div className="chat-list">
+          {chats.filter((chat) => `${chat.name} ${chat.username}`.toLowerCase().includes(query.toLowerCase())).map((chat) => (
+            <button key={chat.id} className={`chat-row ${chat.id === activeChatId ? "active" : ""}`} onClick={() => setActiveChatId(chat.id)}>
+              <div className="avatar" style={{ background: "#8da5df" }}>{initials(chat.name)}<span className="online-dot" /></div>
               <div className="chat-copy">
-                <div className="chat-title-row">
-                  <strong>{chat.name}</strong>
-                  <time>{chat.time}</time>
-                </div>
-                <div className="chat-preview-row">
-                  <span>{chat.preview}</span>
-                  {chat.unread && <b>{chat.unread}</b>}
-                </div>
+                <div className="chat-title-row"><strong>{chat.name}</strong><time>{chat.updated_at ? "Новое" : ""}</time></div>
+                <div className="chat-preview-row"><span>{chat.preview ?? `@${chat.username}`}</span></div>
               </div>
             </button>
           ))}
+          {!chats.length && <div className="empty-chats">Нажмите на карандаш и найдите друга по @нику</div>}
         </div>
-
         <footer className="profile">
-          <button className="avatar profile-avatar" style={{ background: profile.color }} onClick={() => setSettingsOpen(true)} aria-label="Настройки профиля">
-            {profile.name.slice(0, 1).toUpperCase()}
-          </button>
-          <div>
-            <strong>{profile.name}</strong>
-            <span>@{profile.username}</span>
-          </div>
+          <button className="avatar profile-avatar" onClick={() => setSettingsOpen(true)}>{initials(user.name)}</button>
+          <div><strong>{user.name}</strong><span>@{user.username}</span></div>
           <button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Настройки"><Icon name="settings" /></button>
         </footer>
       </aside>
 
       <section className="conversation">
-        <header className="conversation-header">
-          <div className="avatar small-avatar" style={{ background: activeChat.color }}>
-            {activeChat.initials}
-            {activeChat.online && <span className="online-dot" />}
-          </div>
-          <div className="conversation-name">
-            <strong>{activeChat.name}</strong>
-            <span>{activeChat.online ? "В сети" : "был(а) недавно"}</span>
-          </div>
-          <div className="conversation-actions">
-            <button className="icon-button" aria-label="Начать звонок"><Icon name="phone" /></button>
-            <button className="icon-button" aria-label="Начать видеозвонок"><Icon name="video" /></button>
-            <button className="icon-button" onClick={copyProfileLink} aria-label="Скопировать ссылку"><Icon name={copied ? "copy" : "link"} /></button>
-          </div>
-        </header>
-
-        <div className="messages">
-          <div className="date-divider"><span>Сегодня</span></div>
-          {messages.map((message) => (
-            <div key={message.id} className={`message-row ${message.mine ? "mine" : ""}`}>
-              {!message.mine && <div className="avatar message-avatar" style={{ background: activeChat.color }}>{activeChat.initials}</div>}
-              <div className="message-bubble">
-                <p>{message.text}</p>
-                <time>{message.time}</time>
+        {activeChat ? (
+          <>
+            <header className="conversation-header">
+              <div className="avatar small-avatar">{initials(activeChat.name)}<span className="online-dot" /></div>
+              <div className="conversation-name"><strong>{activeChat.name}</strong><span>@{activeChat.username}</span></div>
+              <div className="conversation-actions">
+                <button className="icon-button" aria-label="Позвонить"><Icon name="phone" /></button>
+                <button className="icon-button" aria-label="Видеозвонок"><Icon name="video" /></button>
+                <button className="icon-button" onClick={copyProfileLink} aria-label="Скопировать ссылку"><Icon name={copied ? "copy" : "link"} /></button>
               </div>
+            </header>
+            <div className="messages">
+              <div className="date-divider"><span>Сообщения</span></div>
+              {messages.map((message) => (
+                <div key={message.id} className={`message-row ${message.sender_id === user.id ? "mine" : ""}`}>
+                  {message.sender_id !== user.id && <div className="avatar message-avatar">{initials(activeChat.name)}</div>}
+                  <div className="message-bubble"><p>{message.text}</p><time>{new Date(message.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time></div>
+                </div>
+              ))}
+              <div ref={bottomRef} />
             </div>
-          ))}
-        </div>
-
-        <form className="composer" onSubmit={sendMessage}>
-          <button type="button" className="icon-button" aria-label="Прикрепить файл"><Icon name="clip" /></button>
-          <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Напишите сообщение..." />
-          <button type="button" className="icon-button" aria-label="Смайлы"><Icon name="smile" /></button>
-          <button type="submit" className="send-button" aria-label="Отправить"><Icon name="send" /></button>
-        </form>
+            <form className="composer" onSubmit={sendMessage}>
+              <button type="button" className="icon-button" aria-label="Файл"><Icon name="clip" /></button>
+              <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Напишите сообщение..." />
+              <button type="button" className="icon-button" aria-label="Смайлы"><Icon name="smile" /></button>
+              <button type="submit" className="send-button" aria-label="Отправить"><Icon name="send" /></button>
+            </form>
+          </>
+        ) : (
+          <div className="empty-conversation"><div className="brand-mark">P</div><h2>Выберите чат</h2><p>Найдите друга по @нику или поделитесь своей ссылкой</p></div>
+        )}
       </section>
 
       {newChatOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setNewChatOpen(false)}>
-          <form className="modal" onSubmit={createChat}>
-            <div className="modal-header">
-              <div>
-                <span>Новый чат</span>
-                <p>Начните разговор по имени пользователя</p>
-              </div>
-              <button type="button" className="icon-button" onClick={() => setNewChatOpen(false)} aria-label="Закрыть"><Icon name="close" /></button>
+        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setNewChatOpen(false)}>
+          <div className="modal">
+            <div className="modal-header"><div><span>Новый чат</span><p>Поиск по имени или @нику</p></div><button className="icon-button" onClick={() => setNewChatOpen(false)}><Icon name="close" /></button></div>
+            <label className="search-box modal-search"><Icon name="search" size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="@nickname" autoFocus /></label>
+            <div className="user-results">
+              {searchUsers.map((target) => (
+                <button key={target.id} className="user-result" onClick={() => openChat(target)}>
+                  <div className="avatar">{initials(target.name)}</div><div><strong>{target.name}</strong><span>@{target.username}</span></div>
+                </button>
+              ))}
+              {query && !searchUsers.length && <p className="empty-result">Пользователи не найдены</p>}
             </div>
-            <label className="field">
-              <span>Имя пользователя</span>
-              <div className="username-input"><b>@</b><input value={newUsername} onChange={(event) => setNewUsername(event.target.value)} placeholder="nickname" autoFocus /></div>
-            </label>
-            <label className="field">
-              <span>Название чата</span>
-              <input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Необязательно" />
-            </label>
-            <button type="submit" className="primary-button"><Icon name="plus" size={18} /> Начать чат</button>
-          </form>
+          </div>
         </div>
       )}
 
       {settingsOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setSettingsOpen(false)}>
+        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setSettingsOpen(false)}>
           <form className="modal" onSubmit={saveProfile}>
-            <div className="modal-header">
-              <div>
-                <span>Настройки</span>
-                <p>Профиль и ссылка для друзей</p>
-              </div>
-              <button type="button" className="icon-button" onClick={() => setSettingsOpen(false)} aria-label="Закрыть"><Icon name="close" /></button>
-            </div>
-            <div className="profile-preview">
-              <div className="avatar" style={{ background: profile.color }}>{profile.name.slice(0, 1).toUpperCase()}</div>
-              <div><strong>{profile.name}</strong><span>@{profile.username}</span></div>
-            </div>
-            <label className="field"><span>Имя</span><input value={profile.name} onChange={(event) => setProfile((current) => ({ ...current, name: event.target.value }))} /></label>
-            <label className="field"><span>Имя пользователя</span><div className="username-input"><b>@</b><input value={profile.username} onChange={(event) => setProfile((current) => ({ ...current, username: event.target.value }))} /></div></label>
-            <label className="field"><span>Статус</span><input value={profile.status} onChange={(event) => setProfile((current) => ({ ...current, status: event.target.value }))} /></label>
-            <button type="button" className="secondary-button" onClick={copyProfileLink}><Icon name={copied ? "copy" : "link"} size={18} /> {copied ? "Ссылка скопирована" : "Скопировать ссылку"}</button>
+            <div className="modal-header"><div><span>Настройки профиля</span><p>Измените данные аккаунта</p></div><button type="button" className="icon-button" onClick={() => setSettingsOpen(false)}><Icon name="close" /></button></div>
+            <label className="field"><span>Имя</span><input value={profileName} onChange={(event) => setProfileName(event.target.value)} /></label>
+            <label className="field"><span>Имя пользователя</span><div className="username-input"><b>@</b><input value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} /></div></label>
+            <label className="field"><span>Статус</span><input value={profileStatus} onChange={(event) => setProfileStatus(event.target.value)} /></label>
+            <button type="button" className="secondary-button" onClick={copyProfileLink}><Icon name={copied ? "copy" : "link"} size={18} />{copied ? "Ссылка скопирована" : "Скопировать публичную ссылку"}</button>
             <button type="submit" className="primary-button">Сохранить</button>
-          </form>
-        </div>
-      )}
-
-      {profileOpen && (
-        <div className="modal-backdrop welcome-backdrop">
-          <form className="modal" onSubmit={saveProfile}>
-            <div className="welcome-mark">P</div>
-            <div className="welcome-title"><span>Создайте профиль</span><p>Укажите имя и ник, чтобы поделиться ссылкой</p></div>
-            <label className="field"><span>Имя</span><input value={profile.name} onChange={(event) => setProfile((current) => ({ ...current, name: event.target.value }))} /></label>
-            <label className="field"><span>Имя пользователя</span><div className="username-input"><b>@</b><input value={profile.username} onChange={(event) => setProfile((current) => ({ ...current, username: event.target.value }))} /></div></label>
-            <button type="submit" className="primary-button">Продолжить</button>
+            <button type="button" className="logout-button" onClick={logout}><Icon name="logout" size={18} />Выйти из аккаунта</button>
           </form>
         </div>
       )}
     </main>
   );
 }
+

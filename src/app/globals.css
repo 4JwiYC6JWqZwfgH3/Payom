@@ -311,6 +311,47 @@ button { cursor: pointer; }
 
 .profile-avatar { border: 0; color: #fff; }
 
+.auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(104, 110, 232, .16), transparent 28%),
+    radial-gradient(circle at 85% 80%, rgba(166, 120, 224, .12), transparent 24%),
+    #f6f7fb;
+}
+
+.auth-card {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, .8);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 24px 70px rgba(31, 35, 48, .12);
+}
+.auth-brand { margin-bottom: 4px; }
+.auth-card h1 { margin: 4px 0 0; font-size: 26px; }
+.auth-card > p { margin: -10px 0 4px; color: #8b909b; }
+.form-error { padding: 10px 12px; border-radius: 8px; color: #b94b55; background: #fff0f1; font-size: 13px; }
+.auth-switch { border: 0; background: transparent; color: #686ee8; font-size: 13px; }
+.loading-screen { height: 100vh; display: grid; place-items: center; background: #f6f7fb; }
+.empty-chats { margin: 30px 18px; color: #969ba6; text-align: center; font-size: 13px; }
+.empty-conversation { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8b909b; text-align: center; }
+.empty-conversation h2 { margin: 18px 0 4px; color: #30343c; }
+.empty-conversation p { margin: 0; }
+.modal-search { width: auto; margin: 0; }
+.user-results { max-height: 280px; overflow-y: auto; }
+.user-result { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 6px; border: 0; border-radius: 10px; text-align: left; background: transparent; }
+.user-result:hover { background: #f5f6f8; }
+.user-result > div:last-child { display: flex; flex-direction: column; }
+.user-result span { margin-top: 3px; color: #969ba6; font-size: 12px; }
+.empty-result { color: #969ba6; text-align: center; }
+.logout-button { height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; color: #c25d67; background: transparent; }
+
 @media (max-width: 760px) {
   .app-shell { grid-template-columns: 82px minmax(0, 1fr); }
   .sidebar { grid-template-rows: 76px 64px minmax(0, 1fr) 76px; }
