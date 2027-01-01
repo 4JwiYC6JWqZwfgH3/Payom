@@ -1,0 +1,10 @@
+{
+  "name": "Payom Messenger",
+  "short_name": "Payom",
+  "description": "Быстрые сообщения и общение с друзьями",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f6fb",
+  "theme_color": "#6c63d8",
+  "icons": []
+}

@@ -352,6 +352,58 @@ button { cursor: pointer; }
 .empty-result { color: #969ba6; text-align: center; }
 .logout-button { height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; color: #c25d67; background: transparent; }
 
+.conversation-profile-button {
+  border: 0;
+  padding: 4px 8px;
+  border-radius: 10px;
+  text-align: left;
+  background: transparent;
+}
+.conversation-profile-button:hover { background: #f4f5f8; }
+.profile-modal { padding: 0 22px 22px; overflow: hidden; }
+.profile-cover {
+  height: 112px;
+  display: grid;
+  place-items: end center;
+  margin: 0 -22px;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, .55), transparent 22%),
+    linear-gradient(135deg, #7770d9, #a78bd8);
+  perspective: 600px;
+}
+.profile-large {
+  width: 92px;
+  height: 92px;
+  margin-bottom: -46px;
+  border: 5px solid #fff;
+  background: #8da5df;
+  font-size: 26px;
+  box-shadow: 0 16px 35px rgba(58, 62, 93, .22);
+  transform: rotateX(4deg) rotateY(-4deg);
+}
+.profile-modal-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 58px;
+  font-size: 18px;
+}
+.profile-modal-name span { margin-top: 4px; color: #969ba6; font-size: 13px; }
+.profile-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0; }
+.profile-action {
+  height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 12px;
+  color: #686ee8;
+  background: #f4f5fb;
+  font-size: 12px;
+}
+
 @media (max-width: 760px) {
   .app-shell { grid-template-columns: 82px minmax(0, 1fr); }
   .sidebar { grid-template-rows: 76px 64px minmax(0, 1fr) 76px; }

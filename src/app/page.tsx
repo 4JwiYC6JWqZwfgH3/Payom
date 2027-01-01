@@ -46,11 +46,14 @@ export default function Home() {
   const [searchUsers, setSearchUsers] = useState<User[]>([]);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileViewOpen, setProfileViewOpen] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profileUsername, setProfileUsername] = useState("");
   const [profileStatus, setProfileStatus] = useState("");
   const [copied, setCopied] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const knownMessageIds = useRef<Set<number>>(new Set());
 
   async function loadSession() {
     const response = await fetch("/api/auth/session");
@@ -64,17 +67,41 @@ export default function Home() {
     if (!response.ok) return;
     const data = await response.json();
     setChats(data.chats);
+    setActiveChatId((current) => current ?? data.chats[0]?.id ?? null);
   }
 
   async function loadMessages(chatId: number) {
     const response = await fetch(`/api/chats/${chatId}/messages`);
     if (!response.ok) return;
     const data = await response.json();
+    const incoming = (data.messages as Message[]).filter(
+      (message) =>
+        message.sender_id !== user?.id &&
+        !knownMessageIds.current.has(message.id),
+    );
+    if (knownMessageIds.current.size > 0 && incoming.length && document.hidden && notificationsEnabled) {
+      incoming.forEach((message) => {
+        new Notification(message.sender_name || "Payom", {
+          body: message.text,
+          tag: `chat-${chatId}`,
+        });
+      });
+    }
+    data.messages.forEach((message: Message) => knownMessageIds.current.add(message.id));
     setMessages(data.messages);
   }
 
   useEffect(() => {
     loadSession();
+  }, []);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+    if ("Notification" in window) {
+      setNotificationsEnabled(Notification.permission === "granted");
+    }
   }, []);
 
   useEffect(() => {
@@ -202,6 +229,12 @@ export default function Home() {
     window.setTimeout(() => setCopied(false), 1800);
   }
 
+  async function enableNotifications() {
+    if (!("Notification" in window)) return;
+    const permission = await Notification.requestPermission();
+    setNotificationsEnabled(permission === "granted");
+  }
+
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? chats[0];
 
   if (loading) {
@@ -262,7 +295,7 @@ export default function Home() {
           <>
             <header className="conversation-header">
               <div className="avatar small-avatar">{initials(activeChat.name)}<span className="online-dot" /></div>
-              <div className="conversation-name"><strong>{activeChat.name}</strong><span>@{activeChat.username}</span></div>
+              <button className="conversation-name conversation-profile-button" onClick={() => setProfileViewOpen(true)}><strong>{activeChat.name}</strong><span>@{activeChat.username}</span></button>
               <div className="conversation-actions">
                 <button className="icon-button" aria-label="Позвонить"><Icon name="phone" /></button>
                 <button className="icon-button" aria-label="Видеозвонок"><Icon name="video" /></button>
@@ -315,10 +348,26 @@ export default function Home() {
             <label className="field"><span>Имя</span><input value={profileName} onChange={(event) => setProfileName(event.target.value)} /></label>
             <label className="field"><span>Имя пользователя</span><div className="username-input"><b>@</b><input value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} /></div></label>
             <label className="field"><span>Статус</span><input value={profileStatus} onChange={(event) => setProfileStatus(event.target.value)} /></label>
+            <button type="button" className="secondary-button" onClick={enableNotifications}>{notificationsEnabled ? "Уведомления включены" : "Включить уведомления"}</button>
             <button type="button" className="secondary-button" onClick={copyProfileLink}><Icon name={copied ? "copy" : "link"} size={18} />{copied ? "Ссылка скопирована" : "Скопировать публичную ссылку"}</button>
             <button type="submit" className="primary-button">Сохранить</button>
             <button type="button" className="logout-button" onClick={logout}><Icon name="logout" size={18} />Выйти из аккаунта</button>
           </form>
+        </div>
+      )}
+
+      {profileViewOpen && activeChat && (
+        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setProfileViewOpen(false)}>
+          <div className="modal profile-modal">
+            <div className="profile-cover"><div className="avatar profile-large">{initials(activeChat.name)}<span className="online-dot" /></div></div>
+            <div className="profile-modal-name"><strong>{activeChat.name}</strong><span>@{activeChat.username}</span></div>
+            <div className="profile-actions">
+              <button className="profile-action"><Icon name="phone" /><span>Звонок</span></button>
+              <button className="profile-action"><Icon name="video" /><span>Видео</span></button>
+              <button className="profile-action" onClick={copyProfileLink}><Icon name="link" /><span>Ссылка</span></button>
+            </div>
+            <button className="primary-button" onClick={() => setProfileViewOpen(false)}>Закрыть</button>
+          </div>
         </div>
       )}
     </main>
